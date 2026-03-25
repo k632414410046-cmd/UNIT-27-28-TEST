@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kiểm tra Tiếng Anh - Ms Hai</title>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --primary: #8854C0;
+            --secondary: #FDCB6E;
+            --accent: #00C9A7;
+            --correct: #00D26A;
+            --wrong: #FF4757;
+            --bg-gradient: linear-gradient(-45deg, #8854C0, #E056FD, #00C9A7, #FDCB6E);
+        }
+
+        * { box-sizing: border-box; font-family: 'Quicksand', sans-serif; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg-gradient);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* SVG Pattern Overlay */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 5L32.45 12.35H40L33.88 16.82L36.33 24.17L30 19.7L23.67 24.17L26.12 16.82L20 12.35H27.55L30 5Z' fill='%23ffffff' fill-opacity='0.15'/%3E%3Ccircle cx='50' cy='50' r='3' fill='%23ffffff' fill-opacity='0.1'/%3E%3C/svg%3E");
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .header-container {
+            text-align: center;
+            z-index: 1;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        h2 { margin: 5px 0; font-size: 1.2rem; opacity: 0.9; }
+        h1 { margin-bottom: 20px; font-size: 2.5rem; }
+
+        #timer-box {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 15px;
+            border-radius: 20px;
+            box-shadow: 0 8px 0 #ddd;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 100;
+        }
+
+        .btn-start {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 4px 0 #009680;
+        }
+
+        .btn-start:active { transform: translateY(4px); box-shadow: none; }
+
+        #quiz-container {
+            width: 100%;
+            max-width: 800px;
+            z-index: 1;
+            display: none;
+        }
+
+        .card {
+            background: white;
+            border-radius: 30px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            position: relative;
+            transition: transform 0.3s;
+        }
+
+        .section-title {
+            background: var(--secondary);
+            color: #d35400;
+            display: inline-block;
+            padding: 5px 20px;
+            border-radius: 50px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .question-text {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #2d3436;
+            margin-bottom: 20px;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .option-btn {
+            background: #f1f2f6;
+            border: 2px solid #dfe4ea;
+            padding: 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            box-shadow: 0 6px 0 #dfe4ea;
+            text-align: left;
+        }
+
+        .option-btn:hover {
+            transform: scale(1.03);
+            background: #ffffff;
+        }
+
+        .option-btn.correct {
+            background: var(--correct) !important;
+            color: white !important;
+            border-color: #00b35a !important;
+            box-shadow: 0 6px 0 #008f48 !important;
+        }
+
+        .option-btn.wrong {
+            background: var(--wrong) !important;
+            color: white !important;
+            border-color: #e84118 !important;
+            box-shadow: 0 6px 0 #c23616 !important;
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .explanation {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-left: 5px solid var(--primary);
+            border-radius: 10px;
+            display: none;
+            line-height: 1.6;
+        }
+
+        .explanation h4 { color: var(--primary); margin-top: 0; }
+
+        /* Gap Fill / Input style */
+        .gap-fill-input {
+            border: 2px dashed var(--primary);
+            border-radius: 10px;
+            padding: 5px 15px;
+            font-size: 1.1rem;
+            width: 200px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .gap-fill-input.correct { border-color: var(--correct); background: #e6fffa; }
+        .gap-fill-input.wrong { border-color: var(--wrong); background: #fff5f5; }
+
+        .submit-all {
+            background: var(--primary);
+            color: white;
+            padding: 20px 50px;
+            font-size: 1.5rem;
+            border: none;
+            border-radius: 20px;
+            box-shadow: 0 10px 0 #6c3da0;
+            cursor: pointer;
+            margin: 40px 0;
+        }
+
+        .submit-all:hover { transform: translateY(-3px); box-shadow: 0 13px 0 #6c3da0; }
+        .submit-all:active { transform: translateY(7px); box-shadow: 0 3px 0 #6c3da0; }
+
+        /* Modal */
+        #result-modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 30px;
+            text-align: center;
+            max-width: 500px;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0); }
+            to { transform: scale(1); }
+        }
+
+        .reading-text {
+            background: #fff9e6;
+            padding: 20px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            line-height: 1.8;
+            font-style: italic;
+            border: 2px solid #ffeaa7;
+        }
+
+        @media (max-width: 600px) {
+            .options-grid { grid-template-columns: 1fr; }
+            #timer-box { top: auto; bottom: 10px; right: 10px; left: 10px; justify-content: space-between; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header-container">
+        <h2>Giáo viên tạo: Ms Hai</h2>
+        <h1>BÀI KIỂM TRA ĐẢO NGỮ & CÔNG VIỆC</h1>
+    </div>
+
+    <div id="timer-box">
+        <span id="timer-display" style="font-size: 1.5rem; font-weight: bold; color: var(--primary);">30:00</span>
+        <button class="btn-start" onclick="startQuiz()">BẮT ĐẦU LÀM BÀI</button>
+    </div>
+
+    <div id="quiz-container">
+        </div>
+
+    <button id="final-submit" class="submit-all" style="display: none;" onclick="showFinalResult()">NỘP BÀI TỔNG KẾT</button>
+
+    <div id="result-modal">
+        <div class="modal-content">
+            <h1 id="result-score" style="color: var(--primary);">0/30</h1>
+            <p id="result-comment" style="font-size: 1.2rem;"></p>
+            <button class="btn-start" onclick="location.reload()">LÀM LẠI BÀI</button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            // PART 1: ABCD
+            {
+                id: 1, section: "PHẦN 1: TỪ VỰNG VÀ NGỮ PHÁP", type: "abcd",
+                q: "No sooner _______ the new product than it became a market leader.",
+                options: ["they had brought out", "had they brought out", "did they brought out", "they brought out"],
+                correct: 1,
+                explanation: `<h4>Phân tích siêu chi tiết từ Ms Hai:</h4>
+                <b>1. Dịch câu:</b> Ngay sau khi họ tung sản phẩm mới ra thì nó đã trở thành sản phẩm dẫn đầu thị trường.<br>
+                <b>2. Các đáp án:</b> A, B, D là các dạng chia thì; C là sai ngữ pháp (did + V-ed).<br>
+                <b>3. Tại sao chọn B?</b> Theo tài liệu[cite: 10, 11], cấu trúc đảo ngữ với "No sooner" là: <i>No sooner + had + S + V3/ed + than + S + V2/ed</i>.<br>
+                <b>4. Tại sao loại?</b> A và D không đảo ngữ. C dùng "did" nhưng động từ lại chia "brought" là sai quy tắc.`
+            },
+            {
+                id: 2, section: "PHẦN 1: TỪ VỰNG VÀ NGỮ PHÁP", type: "abcd",
+                q: "Under no circumstances _______ employees allowed to leave the building without permission.",
+                options: ["are", "were", "have", "do"],
+                correct: 0,
+                explanation: `<h4>Giải thích từ Ms Hai:</h4>
+                <b>1. Dịch câu:</b> Trong bất kỳ hoàn cảnh nào, nhân viên không được phép rời khỏi tòa nhà mà không có sự cho phép.<br>
+                <b>2. Phân tích:</b> Cấu trúc đảo ngữ: <i>Under no circumstances + trợ động từ + S</i>[cite: 11].<br>
+                <b>3. Tại sao chọn A?</b> Đây là câu bị động ở hiện tại đơn (are allowed).<br>
+                <b>4. Tại sao loại?</b> B (quá khứ), C/D không đi với "allowed" trong cấu trúc bị động này.`
+            },
+            {
+                id: 3, section: "PHẦN 1: TỪ VỰNG VÀ NGỮ PHÁP", type: "abcd",
+                q: "I’m really looking forward to the _______ trip to Japan next month.",
+                options: ["small business", "big business", "business", "busy"],
+                correct: 2,
+                explanation: `<h4>Giải thích từ Ms Hai:</h4>
+                <b>1. Dịch câu:</b> Tôi thực sự mong đợi chuyến công tác tới Nhật Bản vào tháng tới.<br>
+                <b>2. Từ vựng:</b> [cite: 65] Cụm từ cố định là "business trip" (chuyến công tác).<br>
+                <b>3. Tại sao chọn C?</b> "Business" ở đây đóng vai trò danh từ bổ nghĩa cho "trip".<br>
+                <b>4. Các đáp án khác</b> không tạo thành cụm từ mang nghĩa chuyến công tác.`
+            },
+            {
+                id: 4, section: "PHẦN 1: TỪ VỰNG VÀ NGỮ PHÁP", type: "abcd",
+                q: "Could you please _______ for me at the meeting? I have a doctor's appointment.",
+                options: ["take over", "stand in", "set to", "see to"],
+                correct: 1,
+                explanation: `<h4>Giải thích từ Ms Hai:</h4>
+                <b>1. Dịch câu:</b> Bạn có thể vui lòng làm thay tôi tại cuộc họp không? Tôi có hẹn với bác sĩ.<br>
+                <b>2. Phrasal Verbs:</b> <br>A. take over: tiếp quản.<br>B. stand in: làm thay cho ai đó[cite: 63].<br>C. set to: bắt đầu làm gì hào hứng.<br>D. see to: giải quyết.<br>
+                <b>3. Tại sao chọn B?</b> "Stand in for sb" nghĩa là làm thay việc của ai khi họ vắng mặt.`
+            },
+            {
+                id: 5, section: "PHẦN 1: TỪ VỰNG VÀ NGỮ PHÁP", type: "abcd",
+                q: "We have reached an _______ on the new working hours.",
+                options: ["arrangement", "interview", "agreement", "effort"],
+                correct: 2,
+                explanation: `<h4>Giải thích từ Ms Hai:</h4>
+                <b>1. Dịch câu:</b> Chúng tôi đã đạt được một sự thỏa thuận về giờ làm việc mới.<br>
+                <b>2. Collocations:</b> [cite: 65] Cấu trúc "reach an agreement (on/about sth)".<br>
+                <b>3. Tại sao chọn C?</b> "Agreement" nghĩa là sự thỏa thuận/đồng ý.<br>
+                <b>4. Tại sao loại?</b> Arrangement (sự sắp xếp) thường đi với "make".`
+            },
+            {
+                id: 6, section: "PHẦN 1: TỪ VỰNG VÀ NGỮ PHÁP", type: "abcd",
+                q: "\"I really like my new job.\" - \"_______ I.\"",
+                options: ["Neither do", "So do", "So am", "Neither am"],
+                correct: 1,
+                explanation: `<h4>Giải thích từ Ms Hai:</h4>
+                <b>1. Dịch câu:</b> "Tôi thực sự thích công việc mới." - "Tôi cũng vậy."<br>
+                <b>2. Ngữ pháp:</b> [cite: 21, 23] Dùng "So" để đồng ý với câu khẳng định. Động từ "like" là động từ thường nên mượn trợ động từ "do".<br>
+                <b>3. Tại sao chọn B?</b> "So do I" là cấu trúc chuẩn để đồng tình.`
+            },
+            {
+                id: 7, section: "PHẦN 1: TỪ VỰNG VÀ NGỮ PHÁP", type: "abcd",
+                q: "The _______ pay was increased by ten percent after the strike.",
+                options: ["worker's", "workers's", "workers'", "workers"],
+                correct: 2,
+                explanation: `<h4>Giải thích từ Ms Hai:</h4>
+                <b>1. Dịch câu:</b> Tiền lương của các công nhân đã tăng 10% sau cuộc đình công.<br>
+                <b>2. Sở hữu cách:</b> [cite: 29] Với danh từ số nhiều tận cùng là -s, ta chỉ thêm dấu nháy đơn (').<br>
+                <b>3. Tại sao chọn C?</b> "Workers'" là sở hữu của nhiều công nhân.`
+            },
+            {
+                id: 8, section: "PHẦN 1: TỪ VỰNG VÀ NGỮ PHÁP", type: "abcd",
+                q: "It is vital to _______ experience in marketing before applying for this position.",
+                options: ["win", "gain", "earn", "rise"],
+                correct: 1,
+                explanation: `<h4>Giải thích từ Ms Hai:</h4>
+                <b>1. Dịch câu:</b> Việc tích lũy kinh nghiệm trong ngành marketing là rất quan trọng trước khi ứng tuyển vị trí này.<br>
+                <b>2. Từ vựng:</b> [cite: 65] Cụm từ "gain experience" (tích lũy kinh nghiệm).<br>
+                <b>3. Các từ khác:</b> Win (thắng), earn (kiếm tiền), rise (tăng lên).`
+            },
+            {
+                id: 9, section: "PHẦN 1: TỪ VỰNG VÀ NGỮ PHÁP", type: "abcd",
+                q: "My laptop is broken, so I’m using _______.",
+                options: ["my sister", "my sisters", "my sister's", "my sisters's"],
+                correct: 2,
+                explanation: `<h4>Giải thích từ Ms Hai:</h4>
+                <b>1. Dịch câu:</b> Máy tính của tôi bị hỏng, nên tôi đang dùng cái của em gái tôi.<br>
+                <b>2. Ngữ pháp:</b> [cite: 29, 43] Sử dụng sở hữu cách để thay thế cho danh từ đã nhắc đến (my sister's = my sister's laptop).`
+            },
+            {
+                id: 10, section: "PHẦN 1: TỪ VỰNG VÀ NGỮ PHÁP", type: "abcd",
+                q: "Little _______ that I would be promoted to managing director so soon.",
+                options: ["I realized", "I did realize", "did I realize", "have I realized"],
+                correct: 2,
+                explanation: `<h4>Giải thích từ Ms Hai:</h4>
+                <b>1. Dịch câu:</b> Tôi đã không hề nhận ra rằng mình sẽ được thăng chức lên giám đốc điều hành sớm như vậy.<br>
+                <b>2. Đảo ngữ:</b> [cite: 11, 13] "Little" đứng đầu câu phải đảo ngữ. Little + trợ động từ + S + V.<br>
+                <b>3. Tại sao chọn C?</b> "did I realize" dùng quá khứ đơn phù hợp ngữ cảnh "would be".`
+            },
+            {
+                id: 11, section: "PHẦN 1: TỪ VỰNG VÀ NGỮ PHÁP", type: "abcd",
+                q: "She decided to _______ from the company to start her own business.",
+                options: ["retire", "fire", "resign", "sack"],
+                correct: 2,
+                explanation: `<h4>Giải thích từ Ms Hai:</h4>
+                <b>1. Dịch câu:</b> Cô ấy quyết định từ chức khỏi công ty để bắt đầu việc kinh doanh riêng.<br>
+                <b>2. Từ vựng:</b> [cite: 61] <br>A. retire: nghỉ hưu.<br>C. resign: từ chức.<br>B/D. fire/sack: sa thải ai đó.`
+            },
+            {
+                id: 12, section: "PHẦN 1: TỪ VỰNG VÀ NGỮ PHÁP", type: "abcd",
+                q: "The company is hoping to increase _______ share of the market this year.",
+                options: ["its", "it's", "its'", "their"],
+                correct: 0,
+                explanation: `<h4>Giải thích từ Ms Hai:</h4>
+                <b>1. Dịch câu:</b> Công ty hy vọng sẽ tăng thị phần của mình trên thị trường năm nay.<br>
+                <b>2. Ngữ pháp:</b> [cite: 53, 55] "Its" là tính từ sở hữu (của nó). "It's" là viết tắt của "it is".<br>
+                <b>3. Tại sao chọn A?</b> "Company" là danh từ số ít, dùng "its".`
+            },
+            {
+                id: 13, section: "PHẦN 1: TỪ VỰNG VÀ NGỮ PHÁP", type: "abcd",
+                q: "Not until the next day _______ that I had got the job.",
+                options: ["I heard", "did I hear", "had I heard", "I did hear"],
+                correct: 1,
+                explanation: `<h4>Giải thích từ Ms Hai:</h4>
+                <b>1. Dịch câu:</b> Mãi đến ngày hôm sau tôi mới nghe tin mình đã nhận được công việc.<br>
+                <b>2. Đảo ngữ:</b> [cite: 11, 15] "Not until + thời gian + trợ động từ + S + V".<br>
+                <b>3. Tại sao chọn B?</b> Đảo ngữ ở vế chính dùng quá khứ đơn "did I hear".`
+            },
+            {
+                id: 14, section: "PHẦN 1: TỪ VỰNG VÀ NGỮ PHÁP", type: "abcd",
+                q: "We need to _______ our efforts to finish the project on time.",
+                options: ["slow down", "speed up", "back out", "bring out"],
+                correct: 1,
+                explanation: `<h4>Giải thích từ Ms Hai:</h4>
+                <b>1. Dịch câu:</b> Chúng ta cần đẩy nhanh nỗ lực để kết thúc dự án đúng hạn.<br>
+                <b>2. Phrasal Verbs:</b> [cite: 63] "Speed up" nghĩa là tăng tốc/đẩy nhanh.`
+            },
+            {
+                id: 15, section: "PHẦN 1: TỪ VỰNG VÀ NGỮ PHÁP", type: "abcd",
+                q: "Is this _______ briefcase?",
+                options: ["Johns", "John's", "Johns'", "John"],
+                correct: 1,
+                explanation: `<h4>Giải thích từ Ms Hai:</h4>
+                <b>1. Dịch câu:</b> Đây có phải là cặp tài liệu của John không?<br>
+                <b>2. Sở hữu cách:</b> [cite: 29] Tên riêng số ít + 's.`
+            },
+
+            // PART 2: WORD FORMATION
+            {
+                id: 16, section: "PHẦN 2: TỪ LOẠI", type: "gap",
+                q: "The company’s (MANAGE) _________ style has improved significantly this year.",
+                answer: "management",
+                explanation: `<h4>Giải thích từ Ms Hai:</h4>
+                Dùng danh từ "management" [cite: 71] để tạo thành cụm danh từ "management style" (phong cách quản lý).`
+            },
+            {
+                id: 17, section: "PHẦN 2: TỪ LOẠI", type: "gap",
+                q: "He was fired for his (RESPONSIBLE) _________ behavior at the workplace.",
+                answer: "irresponsible",
+                explanation: `<h4>Giải thích từ Ms Hai:</h4>
+                Cần một tính từ mang nghĩa tiêu cực để mô tả lý do bị sa thải. "Irresponsible" (vô trách nhiệm)[cite: 71].`
+            },
+            {
+                id: 18, section: "PHẦN 2: TỪ LOẠI", type: "gap",
+                q: "There are many (APPLY) _________ for the position of senior accountant.",
+                answer: "applicants",
+                explanation: `<h4>Giải thích từ Ms Hai:</h4>
+                Cần một danh từ chỉ người ở số nhiều sau "many". "Applicants" (những người ứng tuyển)[cite: 71].`
+            },
+            {
+                id: 19, section: "PHẦN 2: TỪ LOẠI", type: "gap",
+                q: "To work in this field, you need a high level of (DEDICATE) _________.",
+                answer: "dedication",
+                explanation: `<h4>Giải thích từ Ms Hai:</h4>
+                Sau "level of" cần một danh từ. "Dedication" (sự tận tâm/cống hiến)[cite: 71].`
+            },
+            {
+                id: 20, section: "PHẦN 2: TỪ LOẠI", type: "gap",
+                q: "The CEO’s visit was a very (COMMERCE) _________ success.",
+                answer: "commercial",
+                explanation: `<h4>Giải thích từ Ms Hai:</h4>
+                Cần tính từ đứng trước danh từ "success". "Commercial" (thuộc về thương mại)[cite: 71].`
+            },
+
+            // PART 3: REWRITE
+            {
+                id: 21, section: "PHẦN 3: VIẾT LẠI CÂU", type: "gap",
+                q: "I have never worked so hard in all my life. <br>-> Never ____________________________________________________.",
+                answer: "have I worked so hard in all my life",
+                explanation: `<h4>Giải thích từ Ms Hai:</h4>
+                Cấu trúc đảo ngữ: <i>Never + trợ động từ + S + V</i>. [cite: 11] Dịch: Chưa bao giờ tôi làm việc chăm chỉ như vậy trong đời.`
+            },
+            {
+                id: 22, section: "PHẦN 3: VIẾT LẠI CÂU", type: "gap",
+                q: "If I had known about the vacancy, I would have applied. <br>-> Had ______________________________________________________.",
+                answer: "I known about the vacancy, I would have applied",
+                explanation: `<h4>Giải thích từ Ms Hai:</h4>
+                Đảo ngữ câu điều kiện loại 3: <i>Had + S + V3/ed</i> thay cho "If + S + had + V3/ed". [cite: 21]`
+            },
+            {
+                id: 23, section: "PHẦN 3: VIẾT LẠI CÂU", type: "gap",
+                q: "The office belonging to Tom, Dick, and Harry is around here. <br>-> Tom, Dick and ____________________________________________.",
+                answer: "Harry's office is around here",
+                explanation: `<h4>Giải thích từ Ms Hai:</h4>
+                Quy tắc sở hữu chung: Với một nhóm người cùng sở hữu một vật, dấu 's chỉ đặt ở tên cuối cùng. [cite: 37, 38]`
+            },
+            {
+                id: 24, section: "PHẦN 3: VIẾT LẠI CÂU", type: "gap",
+                q: "Matt had hardly started work when he resigned. <br>-> Hardly ___________________________________________________.",
+                answer: "had Matt started work when he resigned",
+                explanation: `<h4>Giải thích từ Ms Hai:</h4>
+                Cấu trúc: <i>Hardly + had + S + V3/ed + when + S + V2/ed</i>. [cite: 11]`
+            },
+            {
+                id: 25, section: "PHẦN 3: VIẾT LẠI CÂU", type: "gap",
+                q: "The manager was nervous, and the rest of the staff were too. <br>-> The manager was nervous, as ________________________________.",
+                answer: "were the rest of the staff",
+                explanation: `<h4>Giải thích từ Ms Hai:</h4>
+                Sử dụng "as" với cấu trúc đảo ngữ để chỉ sự tương đồng (cũng vậy). [cite: 21]`
+            },
+
+            // PART 4: READING
+            {
+                id: 26, section: "PHẦN 4: ĐỌC HIỂU", type: "abcd",
+                q: "Starting a new (26)_______ can be challenging.",
+                options: ["work", "career", "commute", "pension"],
+                correct: 1,
+                explanation: `<h4>Ms Hai giải thích:</h4>
+                <b>Dịch:</b> Bắt đầu một sự nghiệp mới có thể rất thử thách.<br>
+                <b>Tại sao chọn Career?</b> "Career" [cite: 61] dùng để chỉ cả quá trình sự nghiệp, phù hợp hơn "work" (công việc cụ thể).`
+            },
+            {
+                id: 27, section: "PHẦN 4: ĐỌC HIỂU", type: "abcd",
+                q: "Many people dream of (27)_______ up their own business.",
+                options: ["setting", "closing", "taking", "bringing"],
+                correct: 0,
+                explanation: `<h4>Ms Hai giải thích:</h4>
+                <b>Cụm động từ:</b> "Set up" nghĩa là thành lập (doanh nghiệp). [cite: 63]`
+            },
+            {
+                id: 28, section: "PHẦN 4: ĐỌC HIỂU", type: "abcd",
+                q: "but it requires a lot of (28)_______ and experience.",
+                options: ["effort", "duty", "complaint", "day"],
+                correct: 0,
+                explanation: `<h4>Ms Hai giải thích:</h4>
+                <b>Collocation:</b> "A lot of effort" (nhiều sự nỗ lực). [cite: 65]`
+            },
+            {
+                id: 29, section: "PHẦN 4: ĐỌC HIỂU", type: "abcd",
+                q: "Before you (29)_______ for a job...",
+                options: ["apply", "qualify", "train", "specialize"],
+                correct: 0,
+                explanation: `<h4>Ms Hai giải thích:</h4>
+                <b>Cấu trúc:</b> "Apply for a job" (nộp đơn xin việc). [cite: 65, 69]`
+            },
+            {
+                id: 30, section: "PHẦN 4: ĐỌC HIỂU", type: "abcd",
+                q: "you should ensure you have the right (30)_______.",
+                options: ["qualifying", "qualified", "qualifications", "disquality"],
+                correct: 2,
+                explanation: `<h4>Ms Hai giải thích:</h4>
+                <b>Dịch:</b> Bạn nên đảm bảo mình có các bằng cấp/năng lực phù hợp.<br>
+                <b>Từ loại:</b> Cần danh từ "qualifications". [cite: 71]`
+            }
+        ];
+
+        let score = 0;
+        let timeLeft = 30 * 60;
+        let timerId = null;
+
+        // Audio System
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSound(type) {
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            if (type === 'correct') {
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+                oscillator.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.1);
+                gainNode.gain.setValueAtTime(0.5, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + 0.3);
+            } else {
+                oscillator.type = 'sawtooth';
+                oscillator.frequency.setValueAtTime(200, audioCtx.currentTime);
+                oscillator.frequency.linearRampToValueAtTime(100, audioCtx.currentTime + 0.2);
+                gainNode.gain.setValueAtTime(0.5, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + 0.4);
+            }
+        }
+
+        function startQuiz() {
+            document.querySelector('.btn-start').style.display = 'none';
+            document.getElementById('quiz-container').style.display = 'block';
+            document.getElementById('final-submit').style.display = 'block';
+            startTimer();
+            renderQuiz();
+        }
+
+        function startTimer() {
+            timerId = setInterval(() => {
+                timeLeft--;
+                let mins = Math.floor(timeLeft / 60);
+                let secs = timeLeft % 60;
+                document.getElementById('timer-display').innerText = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+                if (timeLeft <= 0) {
+                    clearInterval(timerId);
+                    showFinalResult();
+                }
+            }, 1000);
+        }
+
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+            let currentSection = "";
+
+            quizData.forEach((item, index) => {
+                if (item.section !== currentSection) {
+                    currentSection = item.section;
+                    const h3 = document.createElement('h2');
+                    h3.className = "section-title";
+                    h3.style.marginTop = "40px";
+                    h3.innerText = currentSection;
+                    container.appendChild(h3);
+                }
+
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.id = `q-card-${item.id}`;
+
+                if (index === 25) { // Reading Passage Start
+                    const passage = document.createElement('div');
+                    passage.className = 'reading-text';
+                    passage.innerText = "Starting a new (26)_______ can be challenging. Many people dream of (27)_______ up their own business, but it requires a lot of (28)_______ and experience. Before you (29)_______ for a job, you should ensure you have the right (30)_______. Sometimes, you might have to take on extra responsibility to prove your value to the employer.";
+                    container.appendChild(passage);
+                }
+
+                let content = `<div class="question-text">${item.id}. ${item.q}</div>`;
+
+                if (item.type === 'abcd') {
+                    content += `<div class="options-grid">`;
+                    item.options.forEach((opt, i) => {
+                        content += `<button class="option-btn" onclick="checkABCD(${item.id}, ${i})">${opt}</button>`;
+                    });
+                    content += `</div>`;
+                } else {
+                    content += `<input type="text" class="gap-fill-input" id="gap-${item.id}" placeholder="Nhập đáp án..." onchange="checkGap(${item.id})">`;
+                }
+
+                content += `<div class="explanation" id="exp-${item.id}">${item.explanation}</div>`;
+                card.innerHTML = content;
+                container.appendChild(card);
+            });
+        }
+
+        function checkABCD(qId, selectedIdx) {
+            const item = quizData.find(q => q.id === qId);
+            const card = document.getElementById(`q-card-${qId}`);
+            const buttons = card.querySelectorAll('.option-btn');
+            const exp = document.getElementById(`exp-${qId}`);
+
+            if (card.classList.contains('answered')) return;
+            card.classList.add('answered');
+
+            if (selectedIdx === item.correct) {
+                buttons[selectedIdx].classList.add('correct');
+                playSound('correct');
+                confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+                score++;
+            } else {
+                buttons[selectedIdx].classList.add('wrong');
+                buttons[item.correct].classList.add('correct');
+                playSound('wrong');
+            }
+            exp.style.display = 'block';
+        }
+
+        function checkGap(qId) {
+            const item = quizData.find(q => q.id === qId);
+            const input = document.getElementById(`gap-${qId}`);
+            const exp = document.getElementById(`exp-${qId}`);
+            
+            if (input.disabled) return;
+            
+            const userAns = input.value.trim().toLowerCase();
+            const correctAns = item.answer.toLowerCase();
+
+            if (userAns === correctAns) {
+                input.classList.add('correct');
+                playSound('correct');
+                score++;
+            } else {
+                input.classList.add('wrong');
+                input.value = `${userAns} (Đúng: ${item.answer})`;
+                playSound('wrong');
+            }
+            input.disabled = true;
+            exp.style.display = 'block';
+        }
+
+        function showFinalResult() {
+            clearInterval(timerId);
+            const modal = document.getElementById('result-modal');
+            const scoreDisplay = document.getElementById('result-score');
+            const comment = document.getElementById('result-comment');
+            
+            modal.style.display = 'flex';
+            scoreDisplay.innerText = `${score}/30`;
+
+            if (score >= 25) comment.innerText = "Tuyệt vời! Em là thiên tài ngữ pháp của Ms Hai! 🎉";
+            else if (score >= 15) comment.innerText = "Khá lắm! Cố gắng ôn tập thêm các cấu trúc đảo ngữ nhé! 👍";
+            else comment.innerText = "Đừng buồn nhé, hãy xem kỹ phần giải thích của Ms Hai để tiến bộ hơn! ❤️";
+        }
+    </script>
+</body>
+</html>
